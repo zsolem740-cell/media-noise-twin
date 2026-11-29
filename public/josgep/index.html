@@ -118,6 +118,8 @@ details.card>summary{font-size:16px;color:var(--brass-hi)}
 #osszes{scroll-margin-top:12px}
 
 .acc{border-collapse:collapse;width:100%;font-size:13px}.acc th,.acc td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.acc th:first-child,.acc td:first-child{text-align:left}.acc th{color:var(--mut);font-weight:600}.accw{overflow-x:auto}
+
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="stud" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#d3d8dc"/><stop offset="1" stop-color="#7f858a"/></radialGradient>
@@ -203,6 +205,9 @@ var CODING={13:[0,0,1],2:[0,1,0],15:[0,0,0],3:[1,1,1],9:[-1,0,0],10:[-1,-1,1],14
 var RON={R2:true,R3:true,R4:true,R5:true};
 function calc(Mx){var Dx=[];for(var k=0;k<4;k++){var v=0;for(var m=0;m<4;m++)v=v*2+line(Mx[m],k);Dx.push(v);}
  var Nx=[Mx[0]^Mx[1],Mx[2]^Mx[3],Dx[0]^Dx[1],Dx[2]^Dx[3]];var Wx=[Nx[0]^Nx[1],Nx[2]^Nx[3]];var Jx=Wx[0]^Wx[1];return {D:Dx,N:Nx,W:Wx,J:Jx,R:Jx^Mx[0]};}
+
+// Tábla-cím: a 16 ház figuraértéke (0-15) sorban, hexa számjegyként, négyes csoportokban (I-IV Anyák, V-VIII Lányok, IX-XII Unokák, XIII-XVI Tanúk, Bíró, Eredmény). Csak jelölés, a számolást nem változtatja.
+function tablaCim(Mx,c){var f=Mx.concat(c.D,c.N,c.W,[c.J,c.R]),h=f.map(function(x){return x.toString(16);}).join('');return [h.slice(0,4),h.slice(4,8),h.slice(8,12),h.slice(12,16)].join(':');}
 
 // ===== helyfüggő számítások (GPS) =====
 function epsOf(ms){var T=((ms-Date.UTC(2000,0,1,12))/864e5)/36525;return 23.4392911-0.0130042*T;}
@@ -429,6 +434,8 @@ function renderLanc(){var Mx=ST.JO.map(function(o){return ARC[o];}),c=calc(Mx),g
  var wt=0;for(var k=0;k<4;k++)wt+=(c.J>>k)&1;
  h+='<div class="card dark">A Bíró <b class="lat">'+lat(c.J)+'</b> egypontos sorainak száma: '+wt+' → <b style="color:var(--verd)">'+(wt%2?'páratlan (hiba)':'páros ✓')+'</b>. Mind a 65 536 Anya-kombinációra ellenőriztem, a Bíró mindig páros.</div>';
  h+='<div class="note" style="margin:6px 2px">A 16 hely számozása: Anyák I–IV, Lányok V–VIII, Unokák IX–XII, Tanúk XIII–XIV, Bíró XV, Eredmény XVI. 1 szegecs = 1 bit, 2 szegecs = 0; a felső sor a legnagyobb bit. Az Anyákat a Gép fülön állítod be.</div>';
+ var tc=tablaCim(Mx,c).split(':');
+ h+='<div class="card dark"><div class="row" style="justify-content:space-between"><b class="serif">Tábla-cím</b><span class="chip calc">saját jelölés</span></div><div class="mono" style="font-size:22px;letter-spacing:.5px;margin:8px 0;color:var(--verd)">'+tc.join(':')+'</div><div class="sm">'+['Anyák (I–IV): ez az egyetlen szabad rész','Lányok (V–VIII): az Anyákból következik','Unokák (IX–XII): következik','Tanúk, Bíró, Eredmény (XIII–XVI): következik'].map(function(t,i){return '<div><b class="mono">'+tc[i]+'</b> '+t+'</div>';}).join('')+'</div><p class="sm" style="margin-top:8px">Minden ház egy hexa számjegy (a figura értéke, 0–15), négy számjegy egy csoport. Csak az első csoport szabad: 65 536 állás. A másik három a láncból adódik, ezért minden tábla címe egyértelmű.</p><p class="sm"><span class="chip ass">hasonlat</span> Az IPv6 cím is csoportokból áll, és 16 szabad bit egy /112 előtagnak felel meg (2^16 = 65 536 cím). Ez szemléltetés, nem szabály és nem forrás.</p></div>';
  $('lanc').innerHTML=h;}
 // ===== vezérlés =====
 // ===== Kérdés: témák, pörgő számok, R7 =====
@@ -474,7 +481,7 @@ function updSel(){var e=$('q_sel');if(!e)return;var T=allT(),sel=T[QS.topic];
  var d=$('q_del');if(d)d.onclick=function(){var a=getCT();a.splice(QS.topic-12,1);try{localStorage.setItem('tablaQT',JSON.stringify(a));}catch(x){}QS.topic=-1;renderQ();};}
 function artA(n){return /^[AEIOUÁÉÍÓÖŐÚÜŰaeiouáéíóöőúüű]/.test(n)?'Az ':'A ';}
 function qPrompt(){var A=ST.lastA,T=allT()[QS.topic];if(!A)return '';var c=A.c;
- return 'Értelmezd magyarul, tömören a geomantikus jósgép válaszát. Különítsd el, mi a forrás (Al-Mawṣilī tábla), mi a mi számolásunk és mi a feltevés. Ne találj ki új szabályt, és ne dönts a figurákról.\n\nKérdés: '+(QS.text||'(nincs szöveg)')+'\nTéma: '+(T?T.n+', '+T.h+'. ház, '+T.p:'-')+'\nAnyák: '+ST.JO.map(function(o){return lat(ARC[o]);}).join(', ')+'\nEredmény: '+lat(A.R)+' — „'+A.lr[3]+'”\nBíró: '+lat(A.Jv)+' — „'+A.lj[3]+'”\nPontszám: '+A.score+' ('+A.verdict+')\nSzabályok:\n'+A.L.map(function(r){return '- '+r.k+' ('+(r.tag==='src'?'forrás':'feltevés')+'): '+r.t.replace(/<[^>]+>/g,'')+(r.s!==undefined?' ['+r.s+']':'');}).join('\n');}
+ return 'Értelmezd magyarul, tömören a geomantikus jósgép válaszát. Különítsd el, mi a forrás (Al-Mawṣilī tábla), mi a mi számolásunk és mi a feltevés. Ne találj ki új szabályt, és ne dönts a figurákról.\n\nKérdés: '+(QS.text||'(nincs szöveg)')+'\nTéma: '+(T?T.n+', '+T.h+'. ház, '+T.p:'-')+'\nAnyák: '+ST.JO.map(function(o){return lat(ARC[o]);}).join(', ')+'\nTábla-cím: '+(function(M){return tablaCim(M,calc(M));})(ST.JO.map(function(o){return ARC[o];}))+'\nEredmény: '+lat(A.R)+' — „'+A.lr[3]+'”\nBíró: '+lat(A.Jv)+' — „'+A.lj[3]+'”\nPontszám: '+A.score+' ('+A.verdict+')\nSzabályok:\n'+A.L.map(function(r){return '- '+r.k+' ('+(r.tag==='src'?'forrás':'feltevés')+'): '+r.t.replace(/<[^>]+>/g,'')+(r.s!==undefined?' ['+r.s+']':'');}).join('\n');}
 function qSumm(){var A=ST.lastA,T=allT()[QS.topic];if(!A)return null;
  var strip=function(s){return String(s).replace(/<[^>]+>/g,'');},sg=function(n){return (n>0?'+':'')+n;};
  var src=A.L.filter(function(r){return r.tag==='src';}),ass=A.L.filter(function(r){return r.tag!=='src';});
