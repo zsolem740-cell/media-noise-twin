@@ -209,6 +209,13 @@ function calc(Mx){var Dx=[];for(var k=0;k<4;k++){var v=0;for(var m=0;m<4;m++)v=v
 // Tábla-cím: a 16 ház figuraértéke (0-15) sorban, hexa számjegyként, négyes csoportokban (I-IV Anyák, V-VIII Lányok, IX-XII Unokák, XIII-XVI Tanúk, Bíró, Eredmény). Csak jelölés, a számolást nem változtatja.
 function tablaCim(Mx,c){var f=Mx.concat(c.D,c.N,c.W,[c.J,c.R]),h=f.map(function(x){return x.toString(16);}).join('');return [h.slice(0,4),h.slice(4,8),h.slice(8,12),h.slice(12,16)].join(':');}
 
+// Tábla-cím beolvasása: 16 hexa számjegy (kettőspont, szóköz, nagybetű megengedett). Csak akkor érvényes, ha a lánc minden csoportja egyezik. Visszatér: {ok:true,M:[4 figura]} vagy {ok:false,msg:szöveg}.
+function parseCim(str){var h=String(str||'').toLowerCase().replace(/[\s:]/g,'');
+ if(!/^[0-9a-f]{16}$/.test(h))return {ok:false,msg:'16 hexa számjegy kell (0–9, a–f), például c767:8f75:b172:a5f3.'};
+ var M=[0,1,2,3].map(function(i){return parseInt(h[i],16);}),exp=tablaCim(M,calc(M)).split(':'),got=[h.slice(0,4),h.slice(4,8),h.slice(8,12),h.slice(12,16)];
+ for(var g=1;g<4;g++)if(exp[g]!==got[g])return {ok:false,msg:'Ez nem érvényes tábla: a(z) '+(g+1)+'. csoport nem egyezik a lánccal. Az első csoportból ('+got[0]+') a helyes cím '+exp.join(':')+' lenne.'};
+ return {ok:true,M:M};}
+
 // ===== helyfüggő számítások (GPS) =====
 function epsOf(ms){var T=((ms-Date.UTC(2000,0,1,12))/864e5)/36525;return 23.4392911-0.0130042*T;}
 function lstDeg(ms,lonE){var d=ms/864e5+2440587.5-2451545,T=d/36525;return nm(280.46061837+360.98564736629*d+0.000387933*T*T+lonE);}
@@ -436,7 +443,10 @@ function renderLanc(){var Mx=ST.JO.map(function(o){return ARC[o];}),c=calc(Mx),g
  h+='<div class="note" style="margin:6px 2px">A 16 hely számozása: Anyák I–IV, Lányok V–VIII, Unokák IX–XII, Tanúk XIII–XIV, Bíró XV, Eredmény XVI. 1 szegecs = 1 bit, 2 szegecs = 0; a felső sor a legnagyobb bit. Az Anyákat a Gép fülön állítod be.</div>';
  var tc=tablaCim(Mx,c).split(':');
  h+='<div class="card dark"><div class="row" style="justify-content:space-between"><b class="serif">Tábla-cím</b><span class="chip calc">saját jelölés</span></div><div class="mono" style="font-size:22px;letter-spacing:.5px;margin:8px 0;color:var(--verd)">'+tc.join(':')+'</div><div class="sm">'+['Anyák (I–IV): ez az egyetlen szabad rész','Lányok (V–VIII): az Anyákból következik','Unokák (IX–XII): következik','Tanúk, Bíró, Eredmény (XIII–XVI): következik'].map(function(t,i){return '<div><b class="mono">'+tc[i]+'</b> '+t+'</div>';}).join('')+'</div><p class="sm" style="margin-top:8px">Minden ház egy hexa számjegy (a figura értéke, 0–15), négy számjegy egy csoport. Csak az első csoport szabad: 65 536 állás. A másik három a láncból adódik, ezért minden tábla címe egyértelmű.</p><p class="sm"><span class="chip ass">hasonlat</span> Az IPv6 cím is csoportokból áll, és 16 szabad bit egy /112 előtagnak felel meg (2^16 = 65 536 cím). Ez szemléltetés, nem szabály és nem forrás.</p></div>';
- $('lanc').innerHTML=h;}
+
+ h+='<div class="card dark"><b class="serif">Cím beírása</b><p class="sm" style="margin:6px 0">Írj be egy Tábla-címet, a gép beállítja hozzá az Anyákat. Csak az első csoport számít, a többit a lánc ellenőrzi.</p><div class="row" style="gap:8px"><input id="tc_in" class="mono" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="c767:8f75:b172:a5f3" style="flex:1;min-width:0;font-size:16px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit"><button id="tc_go" class="btn go">Beállít</button></div><div id="tc_msg" class="sm" style="margin-top:8px"></div></div>';
+ $('lanc').innerHTML=h;
+ $('tc_go').onclick=function(){var r=parseCim($('tc_in').value),m=$('tc_msg');if(!r.ok){m.style.color='#e8a070';m.textContent=r.msg;return;}ST.JO=r.M.map(function(v){return ARC.indexOf(v);});save();renderGep();renderLanc();$('tc_msg').style.color='var(--verd)';$('tc_msg').textContent='Beállítva: '+r.M.map(function(v){return lat(v);}).join(', ')+'.';};}
 // ===== vezérlés =====
 // ===== Kérdés: témák, pörgő számok, R7 =====
 var RUL=["Mars","Vénusz","Merkúr","Hold","Nap","Merkúr","Vénusz","Plútó","Jupiter","Szaturnusz","Uránusz","Neptunusz"];
